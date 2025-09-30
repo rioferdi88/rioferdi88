@@ -6,6 +6,8 @@
     <title>Laporan FMS Mobile</title>
     <!-- Memuat Tailwind CSS CDN untuk styling yang responsif dan modern -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Memuat Pustaka SheetJS untuk Export ke XLSX -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
         body {
@@ -141,7 +143,7 @@
                         Tambahkan Foto (Kamera / Galeri)
                     </button>
 
-                    <p class="text-xs text-gray-500 mt-2">Otomatis kompresi gambar saat ditambahkan.</p>
+                    <p class="text-xs text-gray-500 mt-2">Otomatis kompresi gambar saat ditambahkan. Watermark akan ditambahkan setelah laporan disimpan.</p>
 
                     <!-- Preview Thumbnail Foto akan muncul di sini -->
                     <div id="photo-preview" class="mt-3 flex flex-wrap gap-3 p-2 border border-dashed border-gray-300 rounded-lg min-h-[50px]">
@@ -153,10 +155,16 @@
                 </div>
                 <!-- Akhir Kolom Input Foto -->
 
-                <!-- Aksesoris Checkboxes -->
+                <!-- Aksesoris Checkboxes (DITAMBAH OPSI NIHIL) -->
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Aksesoris (Boleh pilih > 1)</label>
                     <div class="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+                        <!-- Pilihan NIHIL (Kosong) -->
+                        <label class="inline-flex items-center">
+                            <input type="checkbox" name="aksesoris" value="Nihil" class="form-checkbox h-4 w-4 text-gray-500 rounded">
+                            <span class="ml-2 font-semibold text-gray-600">Nihil (Kosong)</span>
+                        </label>
+                        <!-- Pilihan Aksesoris Lainnya -->
                         <label class="inline-flex items-center">
                             <input type="checkbox" name="aksesoris" value="PM" class="form-checkbox h-4 w-4 text-blue-600 rounded">
                             <span class="ml-2">PM</span>
@@ -172,7 +180,7 @@
                         <label class="inline-flex items-center">
                             <input type="checkbox" name="aksesoris" value="FAN" class="form-checkbox h-4 w-4 text-blue-600 rounded">
                             <span class="ml-2">FAN</span>
-                        </label>
+                         </label>
                          <label class="inline-flex items-center">
                             <input type="checkbox" name="aksesoris" value="Pb" class="form-checkbox h-4 w-4 text-blue-600 rounded">
                             <span class="ml-2">Pb</span>
@@ -196,9 +204,9 @@
                     </div>
                 </div>
 
-                <!-- Data Pengukuran -->
+                <!-- Data Pengukuran (Grid 2 Kolom) -->
                 <div class="grid grid-cols-2 gap-4">
-                    <!-- Suhu (type="text" memungkinkan input angka dan huruf/teks) -->
+                    <!-- Suhu -->
                     <div>
                         <label for="suhu" class="block text-sm font-medium text-gray-700">Suhu</label>
                         <input type="text" id="suhu" placeholder="Cth: 30°C atau Normal" required class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm p-2 border">
@@ -218,12 +226,22 @@
                         <label for="kapasitas_breaker" class="block text-sm font-medium text-gray-700">Kapasitas Breaker</label>
                         <input type="text" id="kapasitas_breaker" placeholder="Cth: 100 A" required class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm p-2 border">
                     </div>
+                </div>
+
+                <!-- Data Pengukuran (Grid 2 Kolom - Ampere dan Cos P) -->
+                <div class="grid grid-cols-2 gap-4">
                     <!-- Ampere -->
-                    <div class="col-span-2">
+                    <div>
                         <label for="ampere" class="block text-sm font-medium text-gray-700">Ampere ( R/S/T)</label>
                         <input type="text" id="ampere" placeholder="Cth: 2.1/2.2/2.3 A" required class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm p-2 border">
                     </div>
+                    <!-- Cos P (Diperbaiki: Menggunakan "Cos Phi" tanpa LaTeX) -->
+                    <div>
+                        <label for="cos_p" class="block text-sm font-medium text-gray-700">Cos Phi (Power Factor)</label>
+                        <input type="text" id="cos_p" placeholder="Cth: 0.95" required class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm p-2 border">
+                    </div>
                 </div>
+
 
                 <!-- Note / Temuan (Opsional) -->
                 <div>
@@ -282,11 +300,18 @@
                 <p id="no-data-message" class="text-center text-gray-500 italic">Tidak ada laporan tersimpan.</p>
             </div>
 
-            <!-- Tombol Export WhatsApp -->
-            <div class="mt-6 pt-4 border-t border-gray-200">
-                <button id="export-button" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-4 rounded-xl transition duration-300 shadow-lg flex items-center justify-center">
+            <!-- Tombol Export WhatsApp dan Excel -->
+            <div class="mt-6 pt-4 border-t border-gray-200 grid grid-cols-2 gap-3">
+                <button id="export-button-xlsx" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-xl transition duration-300 shadow-lg flex items-center justify-center">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M12.031 0C5.405 0 .031 5.374 .031 12c0 2.227.592 4.332 1.716 6.162L0 23.971l6.095-1.611c1.782.977 3.791 1.503 5.936 1.503h.001c6.626 0 12-5.374 12-12s-5.374-12-12-12zm0 1.5c5.803 0 10.5 4.697 10.5 10.5s-4.697 10.5-10.5 10.5c-1.785 0-3.525-.443-5.068-1.294l-5.69 1.506 1.503-5.679c-.848-1.543-1.291-3.284-1.291-5.071 0-5.803 4.697-10.5 10.5-10.5zm-5.022 6.452c-.17-.003-.356-.006-.525.003-.385.021-.758.093-1.115.228-.707.272-1.284.821-1.751 1.488-.231.332-.387.727-.457 1.139-.071.412-.086.837-.03 1.258.056.421.17.828.324 1.205.155.377.373.731.644 1.056.551.644 1.189 1.168 1.954 1.595.765.427 1.637.755 2.585.832.948.077 1.84-.047 2.664-.325.824-.277 1.554-.741 2.215-1.397.33-.33.585-.694.767-1.1.182-.405.28-.845.295-1.295.016-.45-.034-.897-.15-1.331-.116-.434-.316-.837-.589-1.205-.274-.367-.611-.703-.984-1.002-.746-.6-1.536-1.077-2.427-1.427-.89-.35-1.854-.575-2.85-.688zm.974 1.054c.159.006.312.016.459.034.33.04.654.12.964.241.611.238 1.136.697 1.57 1.282.203.277.348.599.43.931.082.332.124.673.127 1.018.002.344-.04.688-.122 1.02-.082.332-.23.65-.43.931-.482.684-1.049 1.22-1.708 1.649-.659.429-1.401.755-2.228.877-.827.121-1.638.078-2.39-.129-.753-.207-1.458-.582-2.072-1.125-.306-.271-.555-.579-.747-.92-.191-.34-.326-.708-.399-1.096-.073-.388-.088-.787-.042-1.187.046-.4.152-.788.314-1.155.162-.367.382-.705.656-.998.275-.294.613-.564.986-.796.746-.476 1.55-.838 2.417-1.085.867-.247 1.815-.37 2.784-.314z"/>
+                         <path d="M2.52 14.77l.798 4.316c.073.393.447.66.845.584l4.246-.787 6.443-6.443-4.11-4.11-8.192 8.35v.19zm14.475-10.957l-1.054-1.054a1.85 1.85 0 00-2.615 0l-1.054 1.054 3.736 3.736 1.054-1.054a1.85 1.85 0 000-2.615z"/>
+                        <path d="M21.5 6a1.5 1.5 0 00-1.5 1.5v9a1.5 1.5 0 001.5 1.5h-18a1.5 1.5 0 00-1.5-1.5v-9a1.5 1.5 0 001.5-1.5h9v-1.5h-9a3 3 0 00-3 3v9a3 3 0 003 3h18a3 3 0 003-3v-9a3 3 0 00-3-3h-2v1.5z"/>
+                    </svg>
+                    Export ke Excel (.xlsx)
+                </button>
+                <button id="export-button-wa" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-4 rounded-xl transition duration-300 shadow-lg flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12.031 0C5.405 0 .031 5.374 .031 12c0 2.227.592 4.332 1.716 6.162L0 23.971l6.095-1.611c1.782.977 3.791 1.503 5.936 1.503h.001c6.626 0 12-5.374 12-12s-5.374-12-12-12zm0 1.5c5.803 0 10.5 4.697 10.5 10.5s-4.697 10.5-10.5 10.5c-1.785 0-3.525-.443-5.068-1.294l-5.69 1.506 1.503-5.679c-.848-1.543-1.291-3.284-1.291-5.071 0-5.803 4.697-10.5 10.5-10.5zm-5.022 6.452c-.17-.003-.356-.006-.525.003-.385.021-.758.093-1.115.228-.707.272-1.284.821-1.751 1.488-.231.332-.387.727-.457 1.139-.071.412-.086.837-.03 1.258.056.421.17.828.324 1.205.155.377.731.644 1.056.551.644 1.189 1.168 1.954 1.595.765.427 1.637.755 2.585.832.948.077 1.84-.047 2.664-.325.824-.277 1.554-.741 2.215-1.397.33-.33.585-.694.767-1.1.182-.405.28-.845.295-1.295.016-.45-.034-.897-.15-1.331-.116-.434-.316-.837-.589-1.205-.274-.367-.611-.703-.984-1.002-.746-.6-1.536-1.077-2.427-1.427-.89-.35-1.854-.575-2.85-.688zm.974 1.054c.159.006.312.016.459.034.33.04.654.12.964.241.611.238 1.136.697 1.57 1.282.203.277.348.599.43.931.082.332.124.673.127 1.018.002.344-.04.688-.122 1.02-.082.332-.23.65-.43.931-.482.684-1.049 1.22-1.708 1.649-.659.429-1.401.755-2.228.877-.827.121-1.638.078-2.39-.129-.753-.207-1.458-.582-2.072-1.125-.306-.271-.555-.579-.747-.92-.191-.34-.326-.708-.399-1.096-.073-.388-.088-.787-.042-1.187.046-.4.152-.788.314-1.155.162-.367.382-.705.656-.998.275-.294.613-.564.986-.796.746-.476 1.55-.838 2.417-1.085.867-.247 1.815-.37 2.784-.314z"/>
                     </svg>
                     Kirim ke Mamang Admin
                 </button>
@@ -310,10 +335,11 @@
         const MAX_FILE_SIZE_KB = 500; // Target ukuran file Base64
 
         // Data sementara untuk foto yang sedang diupload (Base64 string)
+        // Foto di sini BELUM ada watermark, watermark ditambahkan saat SUBMIT
         let currentPhotos = [];
 
         // ===============================================
-        // FUNGSI UTILITY & VALIDATION (BARU)
+        // FUNGSI UTILITY & VALIDATION
         // ===============================================
 
         function showToast(message, isError = false) {
@@ -391,67 +417,92 @@
         }
 
         // ===============================================
-        // FUNGSI IMAGE PROCESSING (COMPRESSION)
+        // FUNGSI IMAGE PROCESSING (COMPRESSION & WATERMARK)
         // ===============================================
 
         /**
-         * Mengompresi gambar menggunakan Canvas API dan mengembalikan Base64 string.
+         * Mengompresi gambar, dan opsional menambahkan watermark, mengembalikan Base64 string.
+         * @param {File|string} source - File object atau Base64 string dari gambar.
+         * @param {string} [watermarkText] - Teks watermark opsional (misal: "A001-TRA-1").
+         * @returns {Promise<string>} Base64 string dari gambar yang telah diproses.
          */
-        function compressAndProcessImage(file) {
+        function compressAndProcessImage(source, watermarkText = null) {
             return new Promise((resolve, reject) => {
-                // Hanya proses file yang merupakan gambar
-                if (!file.type.startsWith('image/')) {
-                    reject(new Error('File yang dipilih bukan gambar.'));
+                const img = new Image();
+
+                // Tentukan sumber gambar
+                if (typeof source === 'string') {
+                    img.src = source; // Sumbernya sudah Base64 (untuk penambahan watermark saat submit)
+                } else if (source.type && source.type.startsWith('image/')) {
+                    // Sumbernya File object (untuk upload awal)
+                    const reader = new FileReader();
+                    reader.onload = (e) => img.src = e.target.result;
+                    reader.onerror = (error) => reject(new Error("Gagal membaca file: " + error.target.error));
+                    reader.readAsDataURL(source);
+                } else {
+                    reject(new Error('Sumber gambar tidak valid.'));
                     return;
                 }
 
-                const reader = new FileReader();
-                reader.readAsDataURL(file);
+                img.onload = function () {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
 
-                reader.onload = function (event) {
-                    const img = new Image();
-                    img.src = event.target.result;
+                    // Batasi resolusi jika terlalu besar (Max width 1200px)
+                    const MAX_WIDTH = 1200;
+                    let width = img.width;
+                    let height = img.height;
 
-                    img.onload = function () {
-                        const canvas = document.createElement('canvas');
-                        const ctx = canvas.getContext('2d');
-
-                        // Batasi resolusi jika terlalu besar
-                        const MAX_WIDTH = 1200;
-                        let width = img.width;
-                        let height = img.height;
-
-                        if (width > MAX_WIDTH) {
-                            height = height * (MAX_WIDTH / width);
-                            width = MAX_WIDTH;
-                        }
-
-                        canvas.width = width;
-                        canvas.height = height;
-
-                        ctx.drawImage(img, 0, 0, width, height);
-
-                        // Kompresi ke JPEG. Kualitas 0.5 (50%) dipertahankan untuk target < 500KB
-                        let quality = 0.5;
-                        let compressedBase64 = canvas.toDataURL('image/jpeg', quality);
-
-                        // Fallback untuk memastikan gambar tidak terlalu besar (walaupun kualitas 0.5 sudah cukup)
-                        while (compressedBase64.length > (MAX_FILE_SIZE_KB * 1024 * 4 / 3) && quality > 0.1) {
-                            quality -= 0.1;
-                            compressedBase64 = canvas.toDataURL('image/jpeg', quality);
-                        }
-
-                        resolve(compressedBase64);
-                    };
-
-                    img.onerror = function() {
-                        reject(new Error("Gagal memuat gambar untuk kompresi."));
+                    if (width > MAX_WIDTH) {
+                        height = height * (MAX_WIDTH / width);
+                        width = MAX_WIDTH;
                     }
+
+                    canvas.width = width;
+                    canvas.height = height;
+
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    // --- FUNGSI WATERMARK ---
+                    if (watermarkText) {
+                        // Diperbesar sedikit: Ukuran font responsif, min 18px (sebelumnya 12px)
+                        const fontSize = Math.max(18, Math.floor(width / 45));
+                        ctx.font = `bold ${fontSize}px Inter, sans-serif`;
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.8)'; // Teks putih semi-transparan
+                        ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)'; // Garis luar hitam semi-transparan (sedikit lebih tebal)
+                        ctx.lineWidth = 3; // Tebal garis luar (sedikit lebih tebal)
+
+                        // Posisi: KANAN ATAS
+                        const margin = 15; // Margin dari tepi kanan dan atas (ditingkatkan sedikit)
+                        const x = width - margin;
+                        const y = margin + (fontSize * 0.1); // Margin dari atas, ditambah sedikit offset untuk centering visual
+
+                        ctx.textAlign = 'right'; // Teks rata kanan (dimulai dari koordinat X)
+                        ctx.textBaseline = 'top'; // Teks rata atas (dimulai dari koordinat Y)
+
+                        // Gambar garis luar (stroke) dan teks (fill)
+                        ctx.strokeText(watermarkText, x, y);
+                        ctx.fillText(watermarkText, x, y);
+                    }
+                    // --- END WATERMARK ---
+
+                    // Kompresi ke JPEG.
+                    let quality = 0.5;
+                    let compressedBase64 = canvas.toDataURL('image/jpeg', quality);
+
+                    // Fallback untuk memastikan gambar tidak terlalu besar
+                    // Batas cek menggunakan perkiraan 4/3 byte per karakter Base64
+                    while (compressedBase64.length > (MAX_FILE_SIZE_KB * 1024 * 4 / 3) && quality > 0.1) {
+                        quality -= 0.1;
+                        compressedBase64 = canvas.toDataURL('image/jpeg', quality);
+                    }
+
+                    resolve(compressedBase64);
                 };
 
-                reader.onerror = function (error) {
-                    reject(new Error("Gagal membaca file: " + error.target.error));
-                };
+                img.onerror = function() {
+                    reject(new Error("Gagal memuat gambar untuk kompresi."));
+                }
             });
         }
 
@@ -482,7 +533,8 @@
                 photoData.forEach((base64, index) => {
                     // Format: [no.urut]_[nama unit]_[nomor_foto].jpg
                     const photoNumber = index + 1;
-                    const filename = `${prefix}_${photoNumber}.jpg`;
+                    // Nama file sekarang menggunakan prefix yang sudah menampung no. urut dan unit
+                    const filename = `${prefix}-${photoNumber}.jpg`;
                     downloadBase64Image(base64, filename);
                 });
 
@@ -520,6 +572,7 @@
 
                 for (let i = 0; i < files.length; i++) {
                     try {
+                        // Saat upload, kita hanya kompresi (watermark belum bisa karena data form belum lengkap)
                         const base64 = await compressAndProcessImage(files[i]);
                         currentPhotos.push(base64); // APPREND (menambahkan) ke array
                         successCount++;
@@ -579,6 +632,7 @@
 
                 // Gambar Thumbnail
                 const imgElement = document.createElement('img');
+                // Karena ini hanya preview, kita gunakan base64 tanpa watermark yang sudah ada di currentPhotos
                 imgElement.src = base64;
                 imgElement.className = 'h-full w-full object-cover rounded-lg border-2 border-red-500 shadow-md transition duration-200 hover:opacity-80';
 
@@ -639,13 +693,10 @@
 
             e.preventDefault();
 
-            // Pengecekan validitas form HTML sudah dilakukan di atas (this.checkValidity())
-            // Jika ada field required yang kosong, akan ada native alert "KOCAK LU" + custom toast "KOCAK LU"
-
             const submitButton = document.getElementById('submit-button');
             if (submitButton) {
                 submitButton.disabled = true;
-                submitButton.textContent = 'Menyimpan & Mengunduh Foto...';
+                submitButton.textContent = 'Menambahkan Watermark & Menyimpan Foto...';
             }
 
             try {
@@ -654,10 +705,30 @@
                 const unitName = form.nama_unit.value === 'OTHER' ? form.other_unit.value : form.nama_unit.value;
 
                 const reportId = Date.now();
+                // Mengganti semua karakter non-alfanumerik dengan underscore untuk nama file
                 const noUrut = form.no_urut.value.toUpperCase().replace(/[^a-zA-Z0-9]/g, '');
                 const cleanUnitName = unitName.toUpperCase().replace(/[^a-zA-Z0-9]/g, '');
 
                 const aksesoris = Array.from(form.querySelectorAll('input[name="aksesoris"]:checked')).map(cb => cb.value);
+
+                // --- PROSES WATERMARKING ---
+                submitButton.textContent = 'Memproses Foto (Watermark)...';
+
+                const watermarkedPhotosPromises = currentPhotos.map((base64, index) => {
+                    // Watermark Lengkap: NoUrut-Unit-NomorFoto
+                    const photoNumber = index + 1;
+                    const watermarkText = `${noUrut}-${cleanUnitName}-${photoNumber}`;
+                    return compressAndProcessImage(base64, watermarkText);
+                });
+
+                const finalPhotosWithWatermark = await Promise.all(watermarkedPhotosPromises);
+
+                if (finalPhotosWithWatermark.length !== currentPhotos.length) {
+                    throw new Error("Gagal memproses semua foto saat watermark.");
+                }
+                // --- AKHIR PROSES WATERMARKING ---
+
+                submitButton.textContent = 'Menyimpan & Mengunduh Foto...';
 
                 const newReport = {
                     id: reportId,
@@ -671,12 +742,13 @@
                     tegangan: form.tegangan.value,
                     kapasitas_breaker: form.kapasitas_breaker.value,
                     ampere: form.ampere.value,
+                    cos_p: form.cos_p.value,
                     note_temuan: form.note_temuan.value,
                     pic: picName,
-                    // SIMPAN DATA FOTO BASE64 DI SINI
-                    foto_data: [...currentPhotos], // Salin data foto
-                    // Field untuk penamaan file download: no.urut_nama unit
-                    foto_filename_prefix: `${noUrut}_${cleanUnitName}`,
+                    // SIMPAN DATA FOTO BASE64 DENGAN WATERMARK DI SINI
+                    foto_data: finalPhotosWithWatermark, // Gunakan Base64 yang sudah ber-watermark
+                    // Field untuk penamaan file download: NoUrut-Unit
+                    foto_filename_prefix: `${noUrut}-${cleanUnitName}`,
                     created_at: new Date().toISOString()
                 };
 
@@ -689,6 +761,7 @@
 
                 // Memicu download otomatis setelah laporan disimpan
                 if (newReport.foto_data && newReport.foto_data.length > 0) {
+                    // Mengirimkan prefix: NoUrut-Unit
                     triggerAutomaticDownload(newReport.foto_data, newReport.foto_filename_prefix);
                 }
 
@@ -716,10 +789,15 @@
         // FUNGSI DISPLAY DAN FILTER
         // ===============================================
 
+        let currentFilteredReports = []; // Variabel global untuk menyimpan data laporan yang sedang terfilter
+
         function renderReports(reports) {
             const reportsList = document.getElementById('reports-list');
             const noDataMessage = document.getElementById('no-data-message');
             const filteredCount = document.getElementById('filtered-count');
+
+            // Simpan laporan terfilter ke variabel global
+            currentFilteredReports = reports;
 
             if (reportsList) reportsList.innerHTML = '';
 
@@ -737,8 +815,11 @@
 
             reports.forEach(report => {
                 const formattedDate = new Date(report.tanggal).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' });
+                // Mengubah 'Nihil' menjadi 'N/A' jika array aksesoris kosong
                 const aksesorisText = report.aksesoris && report.aksesoris.length > 0 ? report.aksesoris.join(', ') : 'N/A';
                 const photoCount = report.foto_data ? report.foto_data.length : 0;
+                // Mengambil nilai cos_p, jika undefined atau null, berikan string kosong
+                const cosPValue = report.cos_p || 'N/A';
 
                 const reportCard = document.createElement('div');
                 reportCard.id = `report-${report.id}`;
@@ -759,13 +840,14 @@
                         </p>
                         <p><span class="text-gray-600">Aksesoris:</span> <span class="font-medium">${aksesorisText}</span></p>
                         <p class="text-xs text-gray-600">Suhu: <span class="font-semibold text-gray-800">${report.suhu}</span> | Pressure: ${report.tekanan} | Breaker: ${report.kapasitas_breaker}</p>
-                        <p class="text-xs text-gray-600">Ampere: ${report.ampere} | Voltage: ${report.tegangan}</p>
+                        <!-- LABEL COS P DIPERBAIKI (TIDAK PAKAI NOTASI LATEX) -->
+                        <p class="text-xs text-gray-600">Ampere: ${report.ampere} | Cos Phi: ${cosPValue} | Voltage: ${report.tegangan}</p>
                         <p class="text-xs text-gray-600">Temuan: <span class="font-semibold text-red-600">${report.note_temuan || 'Nihil'}</span></p>
                     </div>
                     <!-- Tombol Download Ulang Foto telah dihapus dari sini -->
                     ${photoCount > 0 ? `
                         <div class="mt-3 pt-3 border-t border-gray-200">
-                            <span class="text-xs font-medium text-gray-600">${photoCount} Foto Tersimpan (Diunduh saat penyimpanan).</span>
+                            <span class="text-xs font-medium text-gray-600">${photoCount} Foto Tersimpan (Ber-Watermark & Diunduh saat penyimpanan).</span>
                         </div>
                     ` : ''}
                 `;
@@ -886,18 +968,8 @@
         function deleteFilteredReports(confirmed = false) {
             if (!confirmed) { showDeleteModal('filtered'); return; }
 
-            const reportsList = document.getElementById('reports-list');
-            if (!reportsList) {
-                 showToast("Tidak ada data yang cocok dengan pencarian untuk dihapus.", true);
-                return;
-            }
-
-            const reportsToDelete = Array.from(reportsList.children)
-                .map(card => {
-                    const idMatch = card.id.match(/report-(\d+)/);
-                    return idMatch ? parseInt(idMatch[1]) : null;
-                })
-                .filter(id => id !== null);
+            // Menggunakan data yang sudah ada di currentFilteredReports
+            const reportsToDelete = currentFilteredReports.map(report => report.id);
 
             if (reportsToDelete.length === 0) {
                 showToast("Tidak ada data yang cocok dengan pencarian untuk dihapus.", true);
@@ -912,51 +984,96 @@
         }
 
         // ===============================================
-        // FUNGSI EXPORT WHATSAPP
+        // FUNGSI EXPORT (WhatsApp & XLSX)
         // ===============================================
 
-        function formatReportsForWhatsApp(reports) {
-            const separator = '%0A---------------------------------------%0A';
-            let text = `*Laporan PM FMS - ${new Date().toLocaleDateString('id-ID')}*%0A`;
-            text += separator;
+        // --- XLSX Export Function ---
+        function exportToXLSX() {
+            if (currentFilteredReports.length === 0) {
+                showToast("KOCAK LU! Tidak ada data yang terfilter untuk diexport.", true);
+                return;
+            }
 
-            reports.forEach(report => {
-                const formattedDate = new Date(report.tanggal).toLocaleDateString('id-ID');
+            // Header kolom diperbarui: Menggunakan "Cos Phi"
+            const header = [
+                "No. Urut (Unit)", "Tanggal Laporan", "Status Unit", "Aksesoris Cek",
+                "Ampere (R/S/T)", "Cos Phi", "Voltage (V)", "Suhu", "Kapasitas Breaker (A)", "Pressure",
+                "PIC", "Temuan / Note"
+            ];
+
+            // Map data laporan ke format baris Excel
+            const excelData = currentFilteredReports.map((report) => {
                 const aksesorisText = report.aksesoris && report.aksesoris.length > 0 ? report.aksesoris.join(', ') : 'N/A';
-                const kapasitasBreaker = report.kapasitas_breaker ? report.kapasitas_breaker : 'N/A';
-                const noteTemuan = report.note_temuan ? report.note_temuan : 'Nihil';
+                const cosPValue = report.cos_p || 'N/A'; // Ambil nilai Cos P
 
-                const photoCount = report.foto_data ? report.foto_data.length : 0;
-                const photoSummary = photoCount > 0 ? `${photoCount} Foto (Diunduh saat penyimpanan)` : '0 Foto';
-
-                text += `*Unit: ${report.no_urut} - ${report.nama_unit}*%0A`;
-                text += `  Tanggal: ${formattedDate} | PIC: ${report.pic}%0A`;
-                text += `  Status: ${report.status.replace('_', ' ')}%0A`;
-                text += `  Aksesoris Cek: ${aksesorisText}%0A`;
-                text += `  Data: Ampere (R/S/T): ${report.ampere} | Voltage: ${report.tegangan} | Suhu: ${report.suhu} | Pressure: ${report.tekanan} | Breaker: ${kapasitasBreaker}%0A`;
-                text += `  Temuan: ${noteTemuan}%0A`;
-                text += `  Foto: ${photoSummary}%0A`;
-                text += separator;
+                // Susunan kolom harus sesuai dengan header di atas
+                return [
+                    `${report.no_urut} - ${report.nama_unit}`, // Menggabungkan No. Urut dan Nama Unit
+                    report.tanggal,
+                    report.status.replace('_', ' '),
+                    aksesorisText,
+                    report.ampere,
+                    cosPValue, // Cos Phi
+                    report.tegangan,
+                    report.suhu,
+                    report.kapasitas_breaker,
+                    report.tekanan,
+                    report.pic,
+                    report.note_temuan
+                ];
             });
 
-            return text;
+            // Gabungkan header dan data
+            const finalData = [header, ...excelData];
+
+            // Buat Worksheet dan Workbook menggunakan SheetJS (XLSX)
+            const ws = XLSX.utils.aoa_to_sheet(finalData);
+
+            // Tambahkan lebar kolom (opsional, untuk tampilan yang lebih baik)
+            ws['!cols'] = [
+                { wch: 20 }, // No. Urut (Unit)
+                { wch: 15 }, // Tanggal
+                { wch: 15 }, // Status
+                { wch: 25 }, // Aksesoris
+                { wch: 20 }, // Ampere
+                { wch: 10 }, // Cos Phi (Lebar disesuaikan)
+                { wch: 15 }, // Voltage
+                { wch: 15 }, // Suhu
+                { wch: 20 }, // Breaker
+                { wch: 15 }, // Pressure
+                { wch: 15 }, // PIC
+                { wch: 40 }  // Temuan/Note
+            ];
+
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Laporan FMS");
+
+            // Tentukan nama file
+            const today = new Date().toISOString().slice(0, 10).replace(/-/g, ''); // yyyymmdd
+            const filename = `Laporan_FMS_Ringkas_${today}.xlsx`;
+
+            // Tulis dan unduh file
+            XLSX.writeFile(wb, filename);
+
+            showToast(`Berhasil export ${currentFilteredReports.length} laporan ringkas ke ${filename}!`);
         }
 
-        const exportButton = document.getElementById('export-button');
-        if (exportButton) {
-            exportButton.addEventListener('click', function() {
-                const reports = getReports();
-                if (reports.length === 0) {
-                    showToast("Tidak ada data untuk dikirim.", true);
-                    return;
-                }
+        // --- WhatsApp Export Function (HANYA BUKA CHAT) ---
 
-                const whatsappMessage = formatReportsForWhatsApp(reports);
-                const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${whatsappMessage}`;
+        const exportButtonWA = document.getElementById('export-button-wa');
+        if (exportButtonWA) {
+            exportButtonWA.addEventListener('click', function() {
+                // Langsung buka URL WhatsApp tanpa parameter 'text'
+                const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}`;
                 window.open(whatsappUrl, '_blank');
 
-                showToast("Membuka WhatsApp... Pastikan Anda mengirimkan pesannya.");
+                showToast("Membuka chat WhatsApp ke Mamang Admin. Silakan kirim pesan Anda secara manual.");
             });
+        }
+
+        const exportButtonXLSX = document.getElementById('export-button-xlsx');
+        if (exportButtonXLSX) {
+             exportButtonXLSX.addEventListener('click', exportToXLSX);
         }
 
 
